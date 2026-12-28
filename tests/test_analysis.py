@@ -48,3 +48,27 @@ def test_placebo_only_uses_last_four_pretest_weeks():
     result = placebo(df, START)
     assert result["difference"] == -12
     assert result["interval"] == [-12, -12]
+
+
+@pytest.mark.parametrize(
+    "t,c,s,k,effect,ratio",
+    [
+        ([110, 210], [100, 200], [10, 30], [5, 25], 20, 2),
+        ([90, 190], [100, 200], [10, 30], [5, 25], -20, -2),
+        ([100, 200], [100, 200], [10, 30], [5, 25], 0, 0),
+        ([110, 210], [100, 200], [10, 10], [10, 10], 20, None),
+        ([110, 210], [100, 200], [10, 10.00000001], [10, 10], 20, None),
+        ([5, 130], [10, 100], [2, 12], [4, 0], 25, 2.5),
+    ],
+)
+def test_hand_calculated_ratio_of_sums(t, c, s, k, effect, ratio):
+    from src.analysis import ARMS, estimate
+
+    p = pd.DataFrame(dict(zip(ARMS, [t, c, s, k])))
+    result = estimate(p)
+    assert result["incremental_response"] == effect
+    assert result["response_per_spend"] == ratio
+    assert result["lift_percent"] == pytest.approx(100 * effect / sum(c))
+    p.iloc[0, 0] = float("inf")
+    with pytest.raises(ValueError, match="finite"):
+        estimate(p)

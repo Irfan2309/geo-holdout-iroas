@@ -99,3 +99,38 @@ def placebo(df, start):
         if p.control_response.sum()
         else None,
     }
+
+
+ARMS = ["treatment_response", "control_response", "treatment_spend", "control_spend"]
+
+
+def contrasts(totals):
+    t, c, s, k = totals.T
+    return t - c, s - k, c
+
+
+def divide(numerator, denominator, scale):
+    tolerance = 1e-8 * np.maximum(1, scale)
+    return np.divide(
+        numerator,
+        denominator,
+        out=np.full_like(denominator, np.nan, dtype=float),
+        where=abs(denominator) > tolerance,
+    )
+
+
+def estimate(p):
+    values = p[ARMS].to_numpy(dtype=float)
+    if not len(values) or not np.isfinite(values).all():
+        raise ValueError("Expected finite arm totals for at least one pair")
+    totals = values.sum(axis=0)
+    y, x, c = contrasts(totals)
+    ratio = divide(y, x, abs(values[:, 2:]).sum()).item()
+    lift = divide(100 * y, c, abs(values[:, 1]).sum()).item()
+    return {
+        **dict(zip(ARMS, totals)),
+        "incremental_response": y,
+        "incremental_spend": x,
+        "lift_percent": lift if np.isfinite(lift) else None,
+        "response_per_spend": ratio if np.isfinite(ratio) else None,
+    }
