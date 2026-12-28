@@ -77,3 +77,46 @@ def balance_figures(df, base, folder):
         ylabel="Difference / pair mean",
     )
     save(fig, folder, "baseline-imbalance")
+
+
+def effect_figures(primary, extended, omissions, folder):
+    fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
+    for ax, key, label in zip(
+        axes,
+        ["incremental_response", "incremental_spend"],
+        ["Response units", "Spend units"],
+    ):
+        for i, (result, name) in enumerate(
+            [(primary, "Test"), (extended, "Test + cooldown")]
+        ):
+            low, high = result["intervals"][key]
+            ax.plot([low, high], [i, i], color=BLUE, lw=3)
+            ax.scatter(result[key], i, color="#172d42", zorder=3)
+        ax.axvline(0, color="#777", ls=":", lw=1)
+        ax.set(
+            yticks=[0, 1],
+            yticklabels=["Test", "Test + cooldown"],
+            ylim=(-0.5, 1.5),
+            xlabel=label,
+            title=key.replace("_", " ").capitalize(),
+        )
+        ax.ticklabel_format(axis="x", style="sci", scilimits=(4, 4))
+    fig.suptitle("Paired differences with 95% bootstrap intervals")
+    save(fig, folder, "incremental-effects")
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    v = omissions.leave_one_out_estimate.sort_values()
+    ax.scatter(range(len(v)), v, color=BLUE, s=24)
+    ax.axhline(0, color="#777", lw=1)
+    if primary["response_per_spend"] is not None:
+        ax.axhline(
+            primary["response_per_spend"], color=ORANGE, ls="--", label="All pairs"
+        )
+        ax.legend()
+    ticks = np.unique(np.append(np.arange(0, len(v), 7), len(v) - 1))
+    ax.set_xticks(ticks, v.index[ticks])
+    ax.set(
+        title="How much does one omitted pair move the return estimate?",
+        xlabel="Omitted pair ID, ordered by estimate",
+        ylabel="Response / incremental spend",
+    )
+    save(fig, folder, "pair-influence")
