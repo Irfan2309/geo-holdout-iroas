@@ -75,3 +75,8 @@ The first run needs internet access. Subsequent runs validate the cached origina
 
 [Google post-analysis guide](https://github.com/google/trimmed_match/blob/0be855234ee3a589eaddc8b945e2a0d924ad8791/trimmed_match/g3doc/Trimmed_Match_post_analysis_colab_guide.md) · [Reference notebook](https://github.com/google/trimmed_match/blob/0be855234ee3a589eaddc8b945e2a0d924ad8791/trimmed_match/notebook/post_analysis_colab_for_trimmed_match.ipynb) · [Chen and Au, Annals of Applied Statistics](https://research.google/pubs/robust-causal-inference-for-incremental-return-on-ad-spend-with-randomized-paired-geo-experiments/) · [Independent Trimmed Match replication](https://mlsynth.readthedocs.io/en/latest/replications/pangeo_trimmed_match_estimator.html)
 
+
+## Reproduction check
+
+A fresh Windows clone using Python 3.12.10 installed the pinned requirements, retrieved the checksum-verified CSV and passed all 28 tests. Its summary JSON, pair results CSV and five PNGs matched the cached run byte for byte. The synthetic tests include mixed-sign spend differences, zero and near-zero denominators, and a small pair effect alongside a large balanced market.
+
