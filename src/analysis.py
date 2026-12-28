@@ -74,3 +74,28 @@ def baseline(df):
         .mean()
         .to_dict(),
     }
+
+
+def bootstrap_indices(n, replications=10000):
+    return np.random.default_rng(42).integers(n, size=(replications, n))
+
+
+def interval(values):
+    return np.percentile(values, [2.5, 97.5]).tolist()
+
+
+def placebo(df, start):
+    rows = df.loc[(df.period == "pre") & df.date.ge(start - pd.Timedelta(days=28))]
+    p = paired(rows)
+    draws = p.incremental_response.to_numpy()[bootstrap_indices(len(p))].sum(axis=1)
+    return {
+        "start": str(rows.date.min().date()),
+        "end": str(rows.date.max().date()),
+        "treatment_response": p.treatment_response.sum(),
+        "control_response": p.control_response.sum(),
+        "difference": p.incremental_response.sum(),
+        "interval": interval(draws),
+        "lift_percent": 100 * p.incremental_response.sum() / p.control_response.sum()
+        if p.control_response.sum()
+        else None,
+    }

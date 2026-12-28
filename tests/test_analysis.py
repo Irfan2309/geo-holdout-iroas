@@ -25,3 +25,26 @@ def test_pair_orientation_and_baseline_scope():
     assert "imbalance" in p.loc[1, "diagnostic_flags"]
     assert summary["totals"]["treatment_response"] == 44
     assert paired(df).loc[1, "control_geo"] == 2
+
+
+def test_placebo_only_uses_last_four_pretest_weeks():
+    from src.analysis import placebo
+    from src.data import START
+
+    df = pd.DataFrame(
+        [
+            (d, g, 1, g, v * g, 0, period)
+            for d, v, period in [
+                ("2020-10-06", 999, "pre"),
+                ("2020-10-07", 8, "pre"),
+                ("2020-11-03", 4, "pre"),
+                ("2020-11-04", 999, "experiment"),
+            ]
+            for g in (1, 2)
+        ],
+        columns=["date", "geo", "pair", "assignment", "response", "cost", "period"],
+    )
+    df.date = pd.to_datetime(df.date)
+    result = placebo(df, START)
+    assert result["difference"] == -12
+    assert result["interval"] == [-12, -12]
