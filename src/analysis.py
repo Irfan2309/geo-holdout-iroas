@@ -197,3 +197,10 @@ def inference(p):
         "ratio_diagnostics": ratio_diag,
         "lift_diagnostics": lift_diag,
     }
+
+
+def windows(df):
+    experiment = df.period.eq("experiment")
+    primary = paired(df[experiment])
+    extended = paired(df[experiment | df.period.eq("cooldown")])
+    return primary, inference(primary), inference(extended)

@@ -95,3 +95,26 @@ def test_denominator_crossings_withhold_ratio_interval():
     assert r["intervals"]["response_per_spend"] is None
     assert r["ratio_diagnostics"]["counts"]["opposite_sign"] > 0
     assert r["ratio_diagnostics"]["draws_span_zero"]
+
+
+def test_extended_window_includes_both_cooldown_arms_and_spend():
+    from src.analysis import windows
+
+    df = pd.DataFrame(
+        [
+            (g, 1, g, p, g * y, g * x)
+            for p, y, x in [
+                ("pre", 99, 99),
+                ("experiment", 10, 2),
+                ("cooldown", 5, 3),
+                ("after", 999, 999),
+            ]
+            for g in [1, 2]
+        ],
+        columns=["geo", "pair", "assignment", "period", "response", "cost"],
+    )
+    _, test, extended = windows(df)
+    assert test["incremental_response"] == -10
+    assert test["incremental_spend"] == -2
+    assert extended["incremental_response"] == -15
+    assert extended["incremental_spend"] == -5
