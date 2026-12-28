@@ -1,9 +1,13 @@
 .venv/
 data/
-outputs/
+outputs/*
+!outputs/figures/
+outputs/figures/*
+!outputs/figures/*.png
 .env
 __pycache__/
 .pytest_cache/
 .ruff_cache/
 .cache/
 models/
+
