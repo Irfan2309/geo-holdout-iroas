@@ -134,3 +134,66 @@ def estimate(p):
         "lift_percent": lift if np.isfinite(lift) else None,
         "response_per_spend": ratio if np.isfinite(ratio) else None,
     }
+
+
+def ratio_inference(numerator, denominator, scale, point, point_denom):
+    tolerance = 1e-8 * np.maximum(1, scale)
+    ratios = divide(numerator, denominator, scale)
+    near = abs(denominator) <= tolerance
+    nonfinite = ~np.isfinite(ratios)
+    opposite = np.sign(denominator) * np.sign(point_denom) < 0
+    extreme = np.isfinite(ratios) & (abs(ratios) > 10 * max(1, abs(point or 0)))
+    crosses = bool(
+        np.percentile(denominator - tolerance, 2.5) <= 0
+        and np.percentile(denominator + tolerance, 97.5) >= 0
+    )
+    stable = point is not None and not crosses and not nonfinite.any()
+    flags = {
+        "zero": denominator == 0,
+        "near_zero_including_zero": near,
+        "opposite_sign": opposite,
+        "nonfinite_ratio": nonfinite,
+        "extreme_ratio": extreme,
+        "any_problem": near | opposite | nonfinite | extreme,
+    }
+    return (interval(ratios) if stable else None), {
+        "stable": bool(stable),
+        "denominator_interval_meets_zero_band": crosses,
+        "draws_span_zero": bool(denominator.min() <= 0 <= denominator.max()),
+        "counts": {k: int(v.sum()) for k, v in flags.items()},
+        "proportions": {k: float(v.mean()) for k, v in flags.items()},
+    }
+
+
+def inference(p):
+    result = estimate(p)
+    values = p[ARMS].to_numpy(float)
+    indices = bootstrap_indices(len(p))
+    samples = values[indices]
+    totals = samples.sum(axis=1)
+    y, x, c = contrasts(totals)
+    ratio_ci, ratio_diag = ratio_inference(
+        y,
+        x,
+        abs(samples[:, :, 2:]).sum(axis=(1, 2)),
+        result["response_per_spend"],
+        result["incremental_spend"],
+    )
+    lift_ci, lift_diag = ratio_inference(
+        100 * y,
+        c,
+        abs(samples[:, :, 1]).sum(axis=1),
+        result["lift_percent"],
+        result["control_response"],
+    )
+    return {
+        **result,
+        "intervals": {
+            "incremental_response": interval(y),
+            "incremental_spend": interval(x),
+            "lift_percent": lift_ci,
+            "response_per_spend": ratio_ci,
+        },
+        "ratio_diagnostics": ratio_diag,
+        "lift_diagnostics": lift_diag,
+    }

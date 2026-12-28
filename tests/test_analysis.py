@@ -69,6 +69,29 @@ def test_hand_calculated_ratio_of_sums(t, c, s, k, effect, ratio):
     assert result["incremental_response"] == effect
     assert result["response_per_spend"] == ratio
     assert result["lift_percent"] == pytest.approx(100 * effect / sum(c))
+    p = p.astype(float)
     p.iloc[0, 0] = float("inf")
     with pytest.raises(ValueError, match="finite"):
         estimate(p)
+
+
+def test_bootstrap_preserves_pairs_and_repeats():
+    from src.analysis import ARMS, inference
+
+    p = pd.DataFrame([[20, 10, 6, 1], [90, 50, 25, 5]], columns=ARMS)
+    a = inference(p)
+    assert a == inference(p)
+    assert a["intervals"]["response_per_spend"] == [2, 2]
+    assert a["intervals"]["incremental_response"] == [20, 80]
+    assert a["ratio_diagnostics"]["counts"]["any_problem"] == 0
+
+
+def test_denominator_crossings_withhold_ratio_interval():
+    from src.analysis import ARMS, inference
+
+    p = pd.DataFrame([[20, 10, 4, 1], [30, 10, 1, 3]], columns=ARMS)
+    r = inference(p)
+    assert r["response_per_spend"] == 30
+    assert r["intervals"]["response_per_spend"] is None
+    assert r["ratio_diagnostics"]["counts"]["opposite_sign"] > 0
+    assert r["ratio_diagnostics"]["draws_span_zero"]
