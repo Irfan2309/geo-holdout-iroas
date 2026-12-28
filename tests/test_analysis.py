@@ -137,3 +137,23 @@ def test_small_pair_difference_survives_large_balanced_market():
 
     p = pd.DataFrame([[1e18, 1e18, 1, 0], [2, 1, 1, 0]], columns=ARMS)
     assert inference(p)["incremental_response"] == 1
+
+
+def test_ratio_diagnostics_count_unusable_draws_without_filtering():
+    import numpy as np
+    from src.analysis import ratio_inference
+
+    denominators = np.array([0, 1e-12, -2, 1, 1], dtype=float)
+    ci, diag = ratio_inference(
+        np.array([1, 2, 3, 4, 100]), denominators, np.ones(5), 1, 1
+    )
+    assert ci is None
+    assert diag["counts"] == {
+        "zero": 1,
+        "near_zero_including_zero": 2,
+        "nonfinite_ratio": 2,
+        "opposite_sign": 1,
+        "extreme_ratio": 1,
+        "any_problem": 4,
+    }
+    assert diag["proportions"]["any_problem"] == 0.8
