@@ -118,3 +118,15 @@ def test_extended_window_includes_both_cooldown_arms_and_spend():
     assert test["incremental_spend"] == -2
     assert extended["incremental_response"] == -15
     assert extended["incremental_spend"] == -5
+
+
+def test_omissions_record_undefined_ratios_and_preserve_sample():
+    from src.analysis import ARMS, inference, sensitivity
+
+    p = pd.DataFrame([[20, 10, 4, 1], [30, 10, 2, 2]], columns=ARMS, index=[17, 42])
+    frame, s = sensitivity(p, inference(p))
+    assert list(frame.index) == [17, 42]
+    assert pd.isna(frame.loc[17, "leave_one_out_estimate"])
+    assert frame.loc[42, "leave_one_out_estimate"] == pytest.approx(10 / 3)
+    assert s["unstable"] == 1 and s["pairs_evaluated"] == 2
+    assert len(p) == 2

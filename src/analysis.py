@@ -204,3 +204,39 @@ def windows(df):
     primary = paired(df[experiment])
     extended = paired(df[experiment | df.period.eq("cooldown")])
     return primary, inference(primary), inference(extended)
+
+
+def sensitivity(p, primary):
+    rows = []
+    full = primary["response_per_spend"]
+    for pair in p.index:
+        r = inference(p.drop(index=pair))
+        ratio = r["response_per_spend"]
+        shift = None if ratio is None or full is None else ratio - full
+        stable = r["ratio_diagnostics"]["stable"]
+        rows.append(
+            {
+                "pair": pair,
+                "leave_one_out_estimate": ratio,
+                "influence": shift,
+                "remaining_incremental_response": r["incremental_response"],
+                "remaining_incremental_spend": r["incremental_spend"],
+                "sign_reversal": shift is not None and full * ratio < 0,
+                "unstable": not stable,
+                "stability_changed": stable != primary["ratio_diagnostics"]["stable"],
+            }
+        )
+    frame = pd.DataFrame(rows).set_index("pair")
+    ratios = frame.leave_one_out_estimate.dropna().astype(float)
+    shifts = frame.influence.dropna().astype(float).abs().nlargest(3)
+    return frame, {
+        "pairs_evaluated": len(frame),
+        "defined_estimates": len(ratios),
+        "minimum": ratios.min() if len(ratios) else None,
+        "maximum": ratios.max() if len(ratios) else None,
+        "median": ratios.median() if len(ratios) else None,
+        "largest_absolute_shift": shifts.max() if len(shifts) else None,
+        "most_influential_pairs": list(map(int, shifts.index)),
+        "sign_reversals": int(frame.sign_reversal.sum()),
+        "unstable": int(frame.unstable.sum()),
+    }
