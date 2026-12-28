@@ -130,3 +130,10 @@ def test_omissions_record_undefined_ratios_and_preserve_sample():
     assert frame.loc[42, "leave_one_out_estimate"] == pytest.approx(10 / 3)
     assert s["unstable"] == 1 and s["pairs_evaluated"] == 2
     assert len(p) == 2
+
+
+def test_small_pair_difference_survives_large_balanced_market():
+    from src.analysis import ARMS, inference
+
+    p = pd.DataFrame([[1e18, 1e18, 1, 0], [2, 1, 1, 0]], columns=ARMS)
+    assert inference(p)["incremental_response"] == 1

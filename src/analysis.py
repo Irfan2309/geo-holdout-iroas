@@ -104,9 +104,13 @@ def placebo(df, start):
 ARMS = ["treatment_response", "control_response", "treatment_spend", "control_spend"]
 
 
-def contrasts(totals):
-    t, c, s, k = totals.T
-    return t - c, s - k, c
+def contrasts(values):
+    treatment, control, spend, holdout_spend = np.moveaxis(values, -1, 0)
+    return (
+        (treatment - control).sum(axis=-1),
+        (spend - holdout_spend).sum(axis=-1),
+        control.sum(axis=-1),
+    )
 
 
 def divide(numerator, denominator, scale):
@@ -124,7 +128,7 @@ def estimate(p):
     if not len(values) or not np.isfinite(values).all():
         raise ValueError("Expected finite arm totals for at least one pair")
     totals = values.sum(axis=0)
-    y, x, c = contrasts(totals)
+    y, x, c = contrasts(values)
     ratio = divide(y, x, abs(values[:, 2:]).sum()).item()
     lift = divide(100 * y, c, abs(values[:, 1]).sum()).item()
     return {
@@ -170,8 +174,7 @@ def inference(p):
     values = p[ARMS].to_numpy(float)
     indices = bootstrap_indices(len(p))
     samples = values[indices]
-    totals = samples.sum(axis=1)
-    y, x, c = contrasts(totals)
+    y, x, c = contrasts(samples)
     ratio_ci, ratio_diag = ratio_inference(
         y,
         x,
