@@ -1,0 +1,8 @@
+{
+  "source_url": "https://raw.githubusercontent.com/google/trimmed_match/0be855234ee3a589eaddc8b945e2a0d924ad8791/trimmed_match/example_datasets/example_data_for_post_analysis.csv",
+  "revision": "0be855234ee3a589eaddc8b945e2a0d924ad8791",
+  "size_bytes": 2120769,
+  "sha256": "268a1fc344fefe454a7b3c9d1a1466f60f7e39a38a8696b495ef56c38919f337",
+  "repository_license": "Apache-2.0",
+  "credit": "Google Trimmed Match example datasets"
+}
